@@ -48,10 +48,15 @@
     if (now !== seenToken) { seenToken = now; statementRead = null; bankFailed = false; learn.asked = false; learn.clients = false; }
     return now;
   }
+  /** a firm's client count is asked once per login; Home is drawn again when it lands */
+  function askClients(home, repaint) {
+    var door = root.CBBooksClientsDoor;
+    if (firm && door && door.counted && !learn.clients) { learn.clients = true; door.counted().then(function () { repaint(home); }); }
+  }
   /** ask the bank step's facts once per login (the shell's cached ask) and repaint when they land; an answer of a login that is gone is dropped by the token of the ask; a failed ask is "could not be checked", never "not done" */
   function learn(home, repaint) {
-    var asked = login(), door = root.CBBooksClientsDoor;
-    if (firm && door && door.counted && !learn.clients) { learn.clients = true; door.counted().then(function () { repaint(home); }); }
+    var asked = login();
+    askClients(home, repaint);
     var step = firstSteps(home).filter(function (one) { return one.id === 'bank'; })[0];
     if (root.CBHome2Risk) root.CBHome2Risk.paint(home, asked); /* the Risk & Compliance line under Do first */
     if (statementRead !== null || !step || !step.entry.facts || !home.shell.facts || learn.asked) return;

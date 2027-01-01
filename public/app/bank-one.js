@@ -318,7 +318,7 @@ function bnoSignReason(made, press) {
 /** the month's More menu: add a statement, print, download */
 function bnoSignMore() {
   const report = bankPageNow().brs && bankPageNow().brs.ok;
-  const options = (typeof bkaMay === 'function' && bkaMay() ? [['add', tx('Add a statement')]] : []).concat(report ? [['print', tx('Print')], ['csv', tx('Download')]] : [], bnoNarrow() && typeof bnoUndoAllMay === 'function' && bnoUndoAllMay() ? [['undoall', tx('Undo this statement')]] : [], typeof bnoSignedOver === 'function' && bnoSignedOver() ? [['reopen', tx('Re-open sign-off')]] : []);
+  const options = (typeof bkaMay === 'function' && bkaMay() ? [['add', tx('Add a statement')]] : []).concat(report ? [['print', tx('Print')], ['csv', tx('Download')]] : [], typeof bnoUndoChoices === 'function' ? bnoUndoChoices(bnoNarrow()) : []);
   return options.length ? CBTopRow.html({ testid: 'bno-month', menus: [{ key: 'bno_month', label: tx('More'), said: tx('More'), value: '', options, testid: 'bno-month-more', plain: true }] }) : '';
 }
 /** what is said under the head once signed, with what is in Suspense under it, as the reconciliation card says it */
