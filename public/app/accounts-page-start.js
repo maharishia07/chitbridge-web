@@ -120,7 +120,7 @@ async function offCardChecked(refusedItems, pressed, refusal) {
   const answer = await countryRead();
   const listed = refusedItems && refusedItems.length ? refusedItems : null;
   const pending = setupPendingNow(answer, listed, refusal);
-  offCard({ setupPending: pending, items: listed || (answer ? setupItems(answer) : []), why: listed ? '' : refusal }); /* a list says it already; with no list, its own sentence and the Country setup button, never silence */
+  offCard({ setupPending: pending, items: listed || (answer ? setupItems(answer) : []), why: refusal }); /* no list from the server: its own sentence and the Country setup button, never silence */
   const node = $('switchOn');
   if (pressed && !pending && node) switchOnRun(node); /* the press on To do's Switch on asks the question now: the card it draws is not a second button to find */
 }

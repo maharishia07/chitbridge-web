@@ -13,7 +13,7 @@
  * ⭐ THE LEDGER'S SWITCH (Athi, 2026-10-01: "add the switch-on control in settings"; "bring the subscribe button there
  * itself" — CB Accounts). ONE definition of what the owner is asked, what is sent, and what happens after; the three
  * places that offer the switch differ only in the box they paint and the dialog they own, so each hands those in:
- *   page.ask(title, bodyHtml, okLabel, onOk, danger)   the page's own confirm (app: confirmAsk; the others: a <dialog>)
+ *   page.ask(title, bodyHtml, okLabel, onOk, danger)   the page's own confirm (confirmAsk / CBConfirm, which hold the way out by key; this file draws nothing)
  *   page.working()                                      paint "Working…" where the switch was
  *   page.call(on)                                       the transport: POST /api/books/enable, or /setting {enabled:false}
  *   page.done(on) / page.failed(e)                        what the page does next

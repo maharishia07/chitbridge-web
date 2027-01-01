@@ -49,10 +49,10 @@ const books = async (token) => (await call('GET', '/api/books/backfill', token))
     check('the start day is shown under Setup', !!line, line || 'no line');
     await ready.ctx.close();
 
-    const began = Date.now();
+    const began = Date.now(); // clock-ok: how long the page took, a duration and no day
     const bare = await open(browser, base, shops.bare, size, 'Bare Shop', '/accounts.html', '[data-testid="acc-switch-why"], ' + ON);
     await bare.page.waitForTimeout(1500);
-    const took = Date.now() - began;
+    const took = Date.now() - began; // clock-ok: the same duration
     const greyed = await bare.page.$eval(ON, (el) => el.disabled).catch(() => null);
     const body = (await bare.page.textContent('body')).replace(/\s+/g, ' ');
     await bare.page.screenshot({ path: OUT + '/w2-70-no-setup.png' });
