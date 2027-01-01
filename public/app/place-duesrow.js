@@ -157,8 +157,8 @@
   }
   function billHTML(bill, partyId) {
     var shown = bkMarkedNo(bill), number = shown && !cbIsRawId(shown) ? shown : '';
-    var said = (number ? txf('Bill {no}', { no: number }) : tx('Bill')) + (bill.date ? ' · ' + shopDay(bill.date, 'short') : '') + (bill.due_date ? ' · ' + txf('due {day}', { day: shopDay(bill.due_date, 'short') }) : '');
-    var late = bill.days_overdue > 0 ? bkLateWords(bill) : bill.days_overdue === 0 ? tx('due today') : tx('not due'); /* sum-ok: a count of days, the server's */
+    var said = (number ? txf('Bill {no}', { no: number }) : tx('Bill')) + (bill.date ? ' · ' + shopDay(bill.date, 'short') : '') + (bill.due_date && !bill.no_terms ? ' · ' + txf('due {day}', { day: shopDay(bill.due_date, 'short') }) : '');
+    var late = bill.days_overdue > 0 ? bkLateWords(bill) : bill.no_terms ? tx('no due date') : bill.days_overdue === 0 ? tx('due today') : tx('not due'); /* sum-ok: a count of days, the server's */
     return '<li><span>' + esc(said) + twinPress(bill, partyId) + '</span><span class="dr-n">' + moneyCell(bill.owed_minor) + bkFromAccountHTML(bill.from_account_minor, state.data.currency) + '</span><span>' + esc(late) + '</span><span>' + billDoor(bill, partyId) + billExtras(bill, partyId) + '</span></li>';
   }
   function openHTML(row) {
