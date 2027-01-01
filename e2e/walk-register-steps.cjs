@@ -13,7 +13,13 @@ const RUN = 'w' + String(Date.now()).slice(-6);   /* clock-ok: a unique handle *
 
 const walk = async (w) => {
   const { page, ctx, base } = w;
-  await ctx.addInitScript((a) => { try { localStorage.setItem('cb_api_base', a); } catch (_) {} }, API);
+  /* the page calls its own origin; the walk hands each call to the api without the Origin header (the api's allowed list does not know the walk's random port) */
+  await ctx.addInitScript((a) => { try { localStorage.setItem('cb_api_base', a); } catch (_) {} }, base);
+  await ctx.route('**/api/**', async (route) => {
+    const request = route.request(), url = new URL(request.url()), headers = Object.assign({}, request.headers());
+    delete headers.origin; delete headers.referer; delete headers.host;
+    await route.fulfill({ response: await route.fetch({ url: API + url.pathname + url.search, headers }) });
+  });
   const id = (testid) => '[data-testid="' + testid + '"]';
   const words = (selector) => page.locator(selector).allInnerTexts().then((list) => list.join(' | ').replace(/\s+/g, ' ').trim()).catch(() => '');
   const screen = () => words(id('reg-screen'));
