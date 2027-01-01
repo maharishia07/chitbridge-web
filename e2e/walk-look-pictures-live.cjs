@@ -156,6 +156,7 @@ async function menus(page, width, view) {
         if (width !== 1138 && process.env.LOOK_MENUS === '1') await menus(page, width, view);
       } catch (failure) { failed++; console.log('PAGE ' + width + ' ' + view + ' FAILED ' + failure.message.split('\n')[0].slice(0, 160)); }
     }
+    await ctx.unrouteAll({ behavior: 'ignoreErrors' });
     await ctx.close();
     const mine = [token, 'Harbour Look Shop (demo)'], theirs = firm ? [firm, 'Harbour Accounting (demo)'] : null;
     const others = [[mine, '/index.html', 'home'], [mine, '/network.html#work', 'clientwork-none']].concat(theirs ? [[theirs, '/index.html', 'home-firm'], [theirs, '/network.html#work', 'clientwork-firm']] : []);
