@@ -783,6 +783,8 @@ function bankBandDetails(figures) {
   if (!figures || !BANK_PAGE.parsed) return '';
   return CBBankBand.detailsHtml({ currency: bkCur(), total: BANK_PAGE.parsed.lines.length, inBooks: bankLineCounts().inBooks, differenceWords: figures.dir, tid: 'bank-finish' });
 }
+/** walk row 32: how many rows of the list are entries only in the books (not on the statement): the heading says them in words next to the statement's own line count */
+const bkbBooksOnlyCount = () => BANK_PAGE.rows.filter((found) => bkbGroupOf(found.status) === 'bank').length; /* sum-ok: a count of rows the list already holds, no figure */
 /** the finishing band under the lines: the closing balance, what is left to do, and the actions that are allowed now */
 function bankBandCore() {
   const figures = bankFigures();

@@ -456,12 +456,14 @@ async function bkwStopped(told) {
   if (told === true) return bkwTherePaint(true).length > 0;
   return (await bkwThereStops()) || bkwJoinAsks();
 }
+/** what is said once a rule is saved: one that does not post on its own says so */
+const bkwSavedSays = (posting) => (posting ? tx('Rule saved.') : tx('Rule saved. It suggests; you accept.'));
 /** the form shuts; a rule for all clients asks its own question, else the save is said */
 function bkwSaved(id, posting) {
   const everyone = bkwField('bkw_for') === 'all';
   bkwShut();
   if (everyone && bkgAsk(id)) return true;
-  toast(posting ? tx('Rule saved.') : tx('Rule saved. It suggests; you accept.'));
+  toast(bkwSavedSays(posting));
   return true;
 }
 /** what the form asks about posting by itself, and whether the kept rule did so until now */
