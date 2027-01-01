@@ -12,11 +12,13 @@
 'use strict';
 var CBDocLines = (function () {
   var host = null; /* { held, value, bodyOf, kind } of the open form */
-  var seq = 0, timer = null, queue = Promise.resolve();
+  var asked = 0, timer = null, queue = Promise.resolve();
 
   /** the ids of one line: the first line keeps the short form's own ids (bd_what · bd_amount · bd_tax) */
   function id(part, index) { return 'bd_' + part + (index ? '_' + index : ''); }
+  /** a box of the open form, by its id */
   function node(nodeId) { return document.getElementById(nodeId); }
+  /** one line: the item, how many, the price, its tax, the server's amount, and take it out */
   function rowHTML(held, index, start) {
     var kept = (held.kept || [])[index] || {};
     var pick = function (part, otherwise) { return kept[part] !== undefined ? kept[part] : otherwise; };
@@ -32,6 +34,7 @@ var CBDocLines = (function () {
       (held.count > 1 ? ui.action({ mount: 'ACC002-U20', name: 'close', key: 'l' + index, testid: 'doc-line-del-' + index, onPress: function () { remove(index); } }) : '<span></span>') +
       '</div>';
   }
+  /** every line, in the order typed */
   function rowsHTML(held, start) {
     var out = '';
     for (var index = 0; index < held.count; index++) out += rowHTML(held, index, start);
@@ -43,7 +46,7 @@ var CBDocLines = (function () {
     held.start = start;
     return '<div class="bd-lines" data-testid="doc-lines"><div class="bd-line bd-heads" aria-hidden="true"><span>' + esc(tx('Item')) + '</span><span>' + esc(tx('Qty')) + '</span><span>' + esc(tx('Price')) +
       '</span><span>' + esc(held.taxes.length ? held.taxWords : '') + '</span><span class="bd-sum">' + esc(tx('Amount')) + '</span><span></span></div><div id="bd_rows">' + rowsHTML(held, start) + '</div>' +
-      ui.action({ mount: 'ACC002-U19', name: 'command', label: 'Add a line', verb: 'ADD', effect: 'none', testid: 'doc-line-add', onPress: add }) + '</div>';
+      ui.action({ mount: 'ACC002-U19', name: 'command', label: 'Add a line', verb: 'ADD', effect: 'none', testid: 'doc-line-add', onPress: addLine }) + '</div>';
   }
   /** what is typed in the rows now, kept over a repaint */
   function typed(held, value) {
@@ -61,7 +64,8 @@ var CBDocLines = (function () {
     host.held.kept = null;
     changed();
   }
-  function add() { repaint(typed(host.held, host.value).concat({ what: '', qty: '1', amount: '', tax: host.held.start.rate })); }
+  /** one more empty line */
+  function addLine() { repaint(typed(host.held, host.value).concat({ what: '', qty: '1', amount: '', tax: host.held.start.rate })); }
   function remove(index) {
     var rows = typed(host.held, host.value);
     rows.splice(index, 1);
@@ -88,8 +92,9 @@ var CBDocLines = (function () {
   }
 
   /* ── the server's answer ── */
+  /** where the server's answer is painted */
   function box() { return node('bd_pv'); }
-  function say(words_) { var at = box(); if (at) at.innerHTML = '<div class="pe-note" data-testid="doc-wait">' + esc(words_) + '</div>'; sums([]); }
+  function sayWaiting(words_) { var at = box(); if (at) at.innerHTML = '<div class="pe-note" data-testid="doc-wait">' + esc(words_) + '</div>'; sums([]); }
   function sums(totals) {
     for (var index = 0; index < (host.held.count || 1); index++) {
       var at = node(id('sum', index));
@@ -119,24 +124,24 @@ var CBDocLines = (function () {
     sums(reply.line_totals || []);
   }
   /** one preview at a time, the newest wins */
-  async function ask(ticket, body) {
+  async function askServer(ticket, body) {
     try {
       var reply = await api('booksPreview', { body: body });
-      if (ticket === seq && box()) { host.held.pv = reply; paint(reply); }
+      if (ticket === asked && box()) { host.held.pv = reply; paint(reply); }
     } catch (failure) {
-      if (ticket === seq) say(bkWhy(failure, tx('Could not check this entry')));
+      if (ticket === asked) sayWaiting(bkWhy(failure, tx('Could not check this entry')));
     }
   }
   /** something changed: the old answer goes, and the server is asked once everything it needs is there */
   function changed() {
     if (!host || !box()) return;
-    var ticket = ++seq;
+    var ticket = ++asked;
     host.held.pv = null;
     var gaps = host.gaps();
-    if (gaps.length) return say(txf('Still needed: {list}.', { list: gaps.map(function (word) { return tx(word); }).join(', ') }));
-    say(tx('Checking…'));
+    if (gaps.length) return sayWaiting(txf('Still needed: {list}.', { list: gaps.map(function (word) { return tx(word); }).join(', ') }));
+    sayWaiting(tx('Checking…'));
     clearTimeout(timer);
-    timer = setTimeout(function () { if (ticket === seq) queue = queue.then(function () { return ask(ticket, host.bodyOf()); }); }, 400);
+    timer = setTimeout(function () { if (ticket === asked) queue = queue.then(function () { return askServer(ticket, host.bodyOf()); }); }, 400);
   }
   /** after the dialog is drawn */
   function watch(given) {

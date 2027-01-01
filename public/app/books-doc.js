@@ -60,17 +60,18 @@ var CBBooksDoc = (function () {
   var NO_CREDIT_WORDS = "No tax credit is claimed until the supplier's tax number is on file.";
   /** the starting tax of a line for the party and number as they stand */
   function startRate(kind) { return defaultRate(held.taxes, held.taxDefault, numberOnFile(kind, value('bd_party') || held.chosenId, value('bd_taxno'))); }
+  /** one line's tax takes the start, unless the person chose one for it */
+  function startLine(lineId, start) {
+    var box = document.getElementById(lineId);
+    if (!box || box.getAttribute('data-picked') === '1') return;
+    if (typeof ui.select.set === 'function') ui.select.set(lineId, start); else box.value = start;
+  }
   /** the starting tax again after the supplier or the number changed, on every line the person has not chosen for: the values and the one hint line */
   function restart(kind) {
     if (!held.taxes.length) return;
     var on = numberOnFile(kind, value('bd_party'), value('bd_taxno'));
     var start = held.start.rate = defaultRate(held.taxes, held.taxDefault, on);
-    for (var index = 0; index < (held.count || 1); index++) {
-      var lineId = 'bd_tax' + (index ? '_' + index : '');
-      var box = document.getElementById(lineId);
-      if (!box || box.getAttribute('data-picked') === '1') continue;
-      if (typeof ui.select.set === 'function') ui.select.set(lineId, start); else box.value = start;
-    }
+    for (var index = 0; index < (held.count || 1); index++) startLine('bd_tax' + (index ? '_' + index : ''), start);
     var hint = document.getElementById('bd_taxhint');
     if (hint) hint.textContent = held.taxDefault && held.taxDefault.needsNumber && !on ? tx(NO_CREDIT_WORDS) : '';
   }
@@ -197,6 +198,12 @@ var CBBooksDoc = (function () {
     if (value('bd_why')) body.reason = value('bd_why');
     return body;
   }
+  /** the typed number and the due day, each only when there is one */
+  function numberAndDue(body, billDay) {
+    if (value('bd_no')) body.doc_no = value('bd_no');
+    var dueOn = dueDay(value('bd_due'), billDay);
+    if (dueOn) body.due_date = dueOn;
+  }
   /** the body the api takes, the SAME for the preview and for Save: the party, the day, whether prices include the tax, the lines, and the number and due day when given */
   function bodyOf(kind) {
     var info = KINDS[kind], billDay = value('bd_date') || bkToday();
@@ -206,24 +213,23 @@ var CBBooksDoc = (function () {
     if (info.credit) return creditBody(body);
     body.price_includes_tax = value('bd_incl') === 'false' ? 'false' : 'true';
     body.lines = CBDocLines.linesOf(held, value, info.item);
-    if (value('bd_no')) body.doc_no = value('bd_no');
-    var dueOn = dueDay(value('bd_due'), billDay);
-    if (dueOn) body.due_date = dueOn;
+    numberAndDue(body, billDay);
     if (kind === 'supplier_bill') billExtras(body);
     return body;
+  }
+  /** what a credit still lacks: the invoice and the amount */
+  function creditGaps(info, list) {
+    if (!value('bd_against')) list.push(info.against);
+    if (!(bkMoneyRead('bd_amount') > 0)) list.push('the amount');
+    return list;
   }
   /** the words of what is still unanswered, for the line under the form */
   function gaps(kind) {
     var info = KINDS[kind], list = [];
     if (!value('bd_party')) list.push(info.party);
-    if (info.credit) {
-      if (!value('bd_against')) list.push(info.against);
-      if (!(bkMoneyRead('bd_amount') > 0)) list.push('the amount');
-      return list;
-    }
-    var gap = CBDocLines.lineGap(held, value);
-    if (gap) list.push(gap[0]);
-    return list;
+    if (info.credit) return creditGaps(info, list);
+    var still = CBDocLines.lineGap(held, value);
+    return still ? list.concat(still[0]) : list;
   }
   /** loads the one state table (CBProfileMap) when the page has not, before the state picker is filled */
   async function loadStateTable() {
@@ -286,8 +292,8 @@ var CBBooksDoc = (function () {
       if (!value('bd_against')) return [tx('Which invoice? Type its number first.'), 'bd_against'];
       return bkMoneyRead('bd_amount') > 0 ? null : [tx(GAP_WORDS.price), 'bd_amount'];
     }
-    var gap = CBDocLines.lineGap(held, value);
-    return gap ? [tx(GAP_WORDS[gap[0]]), gap[1]] : null;
+    var still = CBDocLines.lineGap(held, value);
+    return still ? [tx(GAP_WORDS[still[0]]), still[1]] : null;
   }
   /** the questions before a save: a document the server says seems duplicated, then an accountant's post. false = the person answered No, everything typed stays */
   async function agreed() {
@@ -397,29 +403,38 @@ var CBBooksDoc = (function () {
   function putBack(kept) {
     Object.keys(kept.boxes).forEach(function (id) { var at = document.getElementById(id); if (at) at.value = kept.boxes[id]; });
   }
+  /** why this seat gets no form, in the server's or the grant's words; '' when it does */
+  function seatRefusal() { return typeof CBBooksActing !== 'undefined' && CBBooksActing.seatRefusal ? CBBooksActing.seatRefusal() : ''; }
+  /** the reads the form stands on, and what it holds while open */
+  async function prepare(kind, listTab, party) {
+    var read = await Promise.all([api('booksEvents'), typeof booksDuesLoad === 'function' ? booksDuesLoad(false) : null, everyoneRead()]);
+    var post = read[0] && read[0].may && read[0].may.post;
+    if (post && post.ok === false) return void toast(post.why || tx('This seat cannot post.'));
+    held = heldOf(read[0], kind, listTab);
+    held.everyone = read[2];
+    await loadStateTable();
+    held.states = CBStatePick.choices();
+    Object.assign(held, presetOf(party)); /* FIN-172: a customer's own page opens the form with that customer in the pick-one list and chosen */
+    return held;
+  }
+  /** draw it, put back what was typed before the add-a-party sheet, and start listening */
+  function draw(kind, info, kept) {
+    if (kept && kept.rows) { held.kept = kept.rows; held.count = kept.rows.length; }
+    showDialog(kind, info);
+    held.kept = null;
+    if (kept) putBack(kept);
+    watchNewParty(kind, info);
+    watchStart(kind);
+    CBDocLines.watch({ held: held, value: value, gaps: function () { return gaps(kind); }, bodyOf: function () { return bodyOf(kind); } });
+  }
   /** open the form; a seat that may not post is told why, in the server's words (the sheet's own rule) */
   async function open(kind, listTab, party, kept) {
     if (typeof cbSelectReady === 'function') await cbSelectReady(); /* FIN-168: ui.select is there before the first pick-one list is drawn */
-    var info = KINDS[kind];
+    var info = KINDS[kind], refused = info && seatRefusal();
     if (!info) return;
-    var refused = typeof CBBooksActing !== 'undefined' && CBBooksActing.seatRefusal ? CBBooksActing.seatRefusal() : '';
     if (refused) return toast(refused);
     try {
-      var read = await Promise.all([api('booksEvents'), typeof booksDuesLoad === 'function' ? booksDuesLoad(false) : null, everyoneRead()]);
-      var post = read[0] && read[0].may && read[0].may.post;
-      if (post && post.ok === false) return toast(post.why || tx('This seat cannot post.'));
-      held = heldOf(read[0], kind, listTab);
-      held.everyone = read[2];
-      if (kept && kept.rows) { held.kept = kept.rows; held.count = kept.rows.length; }
-      await loadStateTable();
-      held.states = CBStatePick.choices();
-      Object.assign(held, presetOf(party)); /* FIN-172: a customer's own page opens the form with that customer in the pick-one list and chosen */
-      showDialog(kind, info);
-      held.kept = null;
-      if (kept) putBack(kept);
-      watchNewParty(kind, info);
-      watchStart(kind);
-      CBDocLines.watch({ held: held, value: value, gaps: function () { return gaps(kind); }, bodyOf: function () { return bodyOf(kind); } });
+      if (await prepare(kind, listTab, party)) draw(kind, info, kept);
     } catch (failure) {
       toast(bkWhy(failure, tx('Could not open the form.')));
     }
