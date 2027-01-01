@@ -432,7 +432,7 @@
   async function postChequeReturn(deps, item) {
     var event = item.event || {}, line = item.line || {};
     if (!event.reverses || !event.party) return { ok: false, why: 'Choose which receipt this cheque was for first.' };
-    var body = { reason: 'Cheque returned by the bank: ' + String(event.narration || line.narration || '').slice(0, 200), date: event.date || line.date };
+    var body = { reason: 'Cheque returned by the bank: ' + String(event.narration || line.narration || '').slice(0, 200), date: event.date || line.date, bank_ref: item.ref }; /* FIN-236: the books hold the line it was returned on */
     var reply = await deps.api('booksReverse', { params: { id: event.reverses }, body: body }).catch(function (failure) { return { failed: failure }; });
     if (reply && reply.failed) return reversalRefused(reply.failed, line);
     return reversedAnswer(reply);

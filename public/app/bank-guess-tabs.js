@@ -149,7 +149,7 @@ function bghAllHtml(groups) {
   const tierOf = new Map(), standing = bghStanding(), held = bghNotToAnswer(standing);
   ['sure', 'likely', 'needs', 'done'].forEach((tier) => groups[tier].forEach((group) => group.items.forEach((item) => tierOf.set(item, tier))));
   const drawn = bghWindow(bgtByDate([...tierOf.keys()]), 'all'), rows = bghPageRows();
-  const lines = drawn.list.map((item) => bghLineHtml(item, '<span class="bht-tier" data-testid="bank-line-tier">' + bkstE(tx(held(item) ? CBBankLines.STATUS[standing[item.key]] : names[tierOf.get(item)])) + '</span>' + bghAllActions(item, tierOf.get(item), rows))).join('') + drawn.more; /* FW3-01 (g): every line oldest first, its tier named beside it */
+  const lines = drawn.list.map((item) => bghLineHtml(item, '<span class="bht-tier" data-testid="bank-line-tier">' + bkstE(tx(held(item) ? CBBankLines.STATUS[bghStandingOf(standing, item)] : names[tierOf.get(item)])) + '</span>' + (bghStandingOf(standing, item) === 'waiting' ? '<span class="bht-btns">' + CBBankWaiting.doorHtml() + '</span>' : bghAllActions(item, tierOf.get(item), rows)))).join('') + drawn.more; /* FW3-01 (g): every line oldest first, its tier named beside it */
   return lines || '<div class="pe-note">' + bkstE(tx('No lines on this statement.')) + '</div>';
 }
 /** the body of one line tab, or the way to read the lines when the page has none */
@@ -175,6 +175,7 @@ async function bghReadFile(file, account) {
   try {
     await bankStmtReadFile(file.id, { code: account.code, name: file.name, to: file.period_to });
     await bghReadSettled(account);
+    if (typeof CBBankWaiting !== 'undefined') await CBBankWaiting.load(); /* FIN-231: the lines are painted after the waiting list is read */
   } finally {
     bankHubQuiet(false);
   }
