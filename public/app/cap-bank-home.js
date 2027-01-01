@@ -97,7 +97,7 @@ function bkhReach(account, from, bridged, file) {
 const bkhDaysCovered = (account, from, to, file) => bkhReach(account, bkhDayMs(from), false, file) > bkhDayMs(to);
 /** ⭐ THE ONE RULE OF "does this sign-off reach that kept statement" (Athi 1 Jan 2027): signed belongs to the statement that was signed, never to a span of days, so one kept AFTER the sign-off was made is open */
 const bkhStampMs = (text) => Date.parse(String(text || '').replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')); /* the server writes a time as the database's text or as ISO; one that cannot be read compares false: signed, as before */
-const bkhSignsFile = (signoff, file) => !(file && bkhStampMs(signoff.at) < bkhStampMs(file.added_at));
+const bkhSignsFile = (signoff, file) => !(file && bkhStampMs(signoff.at) < bkhStampMs(file.added_at)) || !!(file.hash && signoff.file_hash === file.hash); /* a sign-off holding the file's own fingerprint always reaches it */
 /** ⭐ THE ONE READER OF "is this statement signed": a KEPT file of the account, by its own days (never by a month name) */
 const bkhFileSigned = (account, file) => bkhDaysCovered(account, file.period_from, file.period_to, file);
 /** a sign-off of the account covers the month (the record's own word, by days) */

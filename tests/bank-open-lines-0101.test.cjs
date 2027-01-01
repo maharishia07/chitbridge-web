@@ -31,6 +31,8 @@ check('a statement kept after the sign-off is not signed; the signed one is', ()
   const account = { account_id: 'a' }, file = (added_at) => ({ period_from: '2027-01-01', period_to: '2027-01-01', added_at });
   assert.strictEqual(home.bkhFileSigned(account, file('2027-01-01T09:00:00.000Z')), true, 'kept before the sign-off');
   assert.strictEqual(home.bkhFileSigned(account, file('2027-01-01T11:00:00.000Z')), false, 'kept after it: open');
+  home.BANK_HOME.signed.a[0].file_hash = 'ab12ab12ab12ab12';
+  assert.strictEqual(home.bkhFileSigned(account, Object.assign(file('2027-01-01T11:00:00.000Z'), { hash: 'ab12ab12ab12ab12' })), true, 'the sign-off names this very file: signed, kept when it may');
 });
 
 /* (3) another statement holds one line before the books start and one after it: only the later one is to post */

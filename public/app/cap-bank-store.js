@@ -294,7 +294,11 @@ function bankStoreIsShopName(name) {
 /** the SHOP's day of the moment a sign-off was saved (the one reader, CBShopTime.today): the UTC slice of the stamp read 28 Nov for a sign-off made at 00:06 on 29 Nov Sydney time (walk AU-R5) */
 const bankStoreDayOf = (moment) => (moment && typeof CBShopTime !== 'undefined' ? CBShopTime.today(moment) : String(moment || '').slice(0, 10) /* utc-ok: the shop clock is not loaded */);
 /** signed belongs to what was signed: the statement on the page was kept no later than the sign-off (cap-bank-home's one rule) */
-const bankStoreSigns = (item) => typeof bkhSignsFile !== 'function' || bkhSignsFile(item, typeof BKST !== 'undefined' && BKST.data && typeof BANK_PAGE !== 'undefined' ? bkhKept(BKST.data).filter((file) => file.id === BANK_PAGE.fileId)[0] : null);
+const bankStoreSigns = (item) => {
+  const shown = typeof BKST !== 'undefined' && BKST.data && typeof BANK_PAGE !== 'undefined' ? bkhKept(BKST.data).filter((file) => file.id === BANK_PAGE.fileId)[0] : null;
+  const hash = bankStoreState.view && bankStoreState.view.file && bankStoreState.view.file.hash;
+  return typeof bkhSignsFile !== 'function' || bkhSignsFile(item, shown && Object.assign({ hash }, shown));
+};
 const bankStoreSignedNow = () => {
   const view = bankStoreState.view;
   if (!view) return null;
