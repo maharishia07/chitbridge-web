@@ -89,17 +89,27 @@ function bkLockRowHTML(item, index, isOwner) {
     ' ' +
     esc(CBLockWords.stateWord(state)) +
     bkLockWhoHTML(month, rule.who) +
-    '</td><td data-testid="lk-figs-' +
-    month +
-    '" class="num lk-ent" data-words="' + esc(txf(Number((info && info.entries) || 0) === 1 ? '{n} entry' : '{n} entries', { n: (info && info.entries) || 0 })) + '">' +
-    esc(String((info && info.entries) || 0)) +
-    '</td><td class="num lk-sales">' +
+    '</td>' +
+    bkLockEntriesCell(month, info) +
+    '<td class="num lk-sales">' +
     bkLockSalesWord(info) +
     '</td><td class="lk-act">' +
     buttons +
     (buttons ? bkLockWhyHTML(month, state, info, rule.blocked, rule.blockWhy) : '') +
     '</td></tr>'
   );
+}
+/** the entries cell of a month's row: the count, and the count in words for the phone row */
+function bkLockEntriesCell(month, info) {
+  var entries = (info && info.entries) || 0;
+  return '<td data-testid="lk-figs-' + month + '" class="num lk-ent" data-words="' + esc(txf(Number(entries) === 1 ? '{n} entry' : '{n} entries', { n: entries })) + '">' +
+    esc(String(entries)) + '</td>';
+}
+/** the calendar year a month of the year on screen starts in; '' while it is not known */
+function bkLockMonthYear(month) {
+  var lock = BK.lk || {},
+    info = (lock.info || {})[lock.fy + '|' + month] || {};
+  return String(info.start_date || '').slice(0, 4);
 }
 /** how many months of the year on screen are soft-locked */
 function bkLockSoftCount() {
@@ -118,7 +128,7 @@ function bkLockOpenButton(month, rule, monthName) {
         ? " onclick=\"bkLockDo('lock'," + month + ')" title="' + esc(tx('Stops entries · reopens with a reason')) + '"'
         : ' disabled style="opacity:.55;cursor:not-allowed" title="' + esc(tx(lockWhy)) + '"') +
       '>🔒 ' +
-      tx('Lock') + (monthName ? ' ' + esc(monthName) + ' ' + esc(String((((BK.lk && BK.lk.info) || {})[((BK.lk || {}).fy) + '|' + month] || {}).start_date || '').slice(0, 4)) : '') +
+      tx('Lock') + (monthName ? ' ' + esc(monthName) + ' ' + esc(bkLockMonthYear(month)) : '') +
       '</button>'
   );
 }
