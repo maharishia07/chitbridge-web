@@ -30,7 +30,7 @@
 /* pay items: one grid, so the name, what it is owed to and Save stand in their own columns */
 #emp_sheet:has([data-testid=pay-items]){width:min(720px,96vw)}
 .pay-items{list-style:none;padding:0;margin:8px 0}.pay-item{display:grid;grid-template-columns:96px minmax(0,1fr) 220px auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line,#e2dccb)}
-@media(max-width:700px){.pay-item{grid-template-columns:96px minmax(0,1fr)}.pay-item>span{grid-column:1}.pay-item>button{grid-column:2;justify-self:end}.pay-item>span.sub{grid-column:1 / 3;grid-row:2}}
+@media(max-width:700px){.pay-item{grid-template-columns:96px minmax(0,1fr)}.pay-item>span{grid-column:1}.pay-item>button{grid-column:2;grid-row:2;justify-self:end}.pay-item>span.sub{grid-column:1 / 3;grid-row:2;justify-self:start;max-width:calc(100% - 90px)}}
 .payrun-note{display:block;font-weight:400}.payrun-table .cbl-ntc.top:has(.sub)::before{content:none!important}.payrun-h{max-width:84px;text-align:end;padding:6px 8px}
 .payrun-acts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 @media(max-width:700px){.payrun-days{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;row-gap:0}.payrun-days .cbf{width:auto}.payrun-days .cbf:first-child{grid-column:1 / -1}.payrun-table{--nt-max:calc(92vh - 360px)}}
