@@ -48,11 +48,9 @@ const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'
    .map(x=>x.dataset.testid.replace('reg-gov-','')+'='+x.querySelector('.gv').textContent.trim()));
  console.log('derived   · '+rows.join('  '));
 
- /* ⚠️⚠️ THE GATE: verify must be refused until the box is ticked */
- const gated=await p.evaluate(()=>document.getElementById('r_go').disabled);
- console.log('gate      · verify disabled before agreeing = '+gated+(gated?'  OK':'  ✗ NOT GATED'));
-
+ /* ⚠️⚠️ THE GATE: an unticked Finish is refused in words and makes no shop (the button itself can be pressed, so the press can say what is missing) */
  await p.click('[data-testid="reg-submit"]'); /* Finish before the tick: the step says so and no shop is made */
+ await p.waitForTimeout(600); /* long enough for a wrongly sent call to arrive */
  const unticked=await p.evaluate(()=>(document.querySelector('[data-testid="reg-screen"] .cbf-e')||{}).textContent||'');
  const held=finishes===0&&/accept the terms/i.test(unticked);
  console.log('agreement · Finish without the tick: "'+unticked+'" · finish calls '+finishes+(held?'  OK':'  ✗ THE SHOP WAS MADE WITHOUT AGREEING'));
