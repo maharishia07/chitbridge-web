@@ -40,7 +40,7 @@ function obCss() {
   node.id = 'ob-css';
   node.textContent =
     '.ob{display:flex;flex-direction:column;gap:8px;max-height:calc(100dvh - 150px);min-height:0}' +
-    '.ob-head label{flex-direction:row;white-space:nowrap}.ob-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;position:sticky;top:0;z-index:2;background:var(--card,var(--bg));padding:6px 0;border-bottom:1px solid var(--line)}' +
+    '.ob-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;position:sticky;top:0;z-index:2;background:var(--card,var(--bg));padding:6px 0;border-bottom:1px solid var(--line)}' +
     '.ob-diff{flex:1 1 220px;min-width:0;font-size:var(--fs-1)}.ob-diff b{font-variant-numeric:tabular-nums}' +
     '.ob-rows{overflow:auto;min-height:0;flex:1 1 auto;border:1px solid var(--line);border-radius:8px}' +
     '.ob-row{display:grid;grid-template-columns:minmax(0,1fr) 130px 130px;gap:6px 8px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--line)}' +
@@ -201,7 +201,7 @@ function obRowHtml(row, i) {
 function obHeadHtml() {
   var fixed = OPENING.mode === 'replace';
   return (
-    '<div class="ob-head" data-testid="ob-head"><label style="display:flex;gap:6px;align-items:center">' +
+    '<div class="ob-head" data-testid="ob-head"><label style="display:flex;flex-direction:row;white-space:nowrap;gap:6px;align-items:center">' +
     tx('Start date') + /* unsaved-blur-ok: books-opening */
     '<input class="inp" type="date" data-cbdate data-cbsid="CMP040-I02"' + obMount('CMP040') + ' id="ob_date" data-testid="ob_date" value="' + esc(OPENING.date) + '"' + (fixed ? ' disabled' : '') + ' onchange="obDate(this.value)"></label>' +
     '<div class="ob-diff" id="ob_diff" data-testid="ob-diff" role="status" aria-live="polite"></div>' +

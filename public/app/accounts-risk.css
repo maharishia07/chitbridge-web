@@ -43,4 +43,4 @@ dialog.sheet.rk-pop { width: min(820px, calc(100vw - 16px)); }
 /* the first line sits under the title, so that Cash is higher on the first screen */
 .rk { margin-top: -16px; }
 .rk > p:first-child { margin-top: 0; }
-.rk-coming { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; } /* the sentence and its Show never break apart unevenly */
+.rk-coming button.rk-link { display: inline; min-height: 24px; height: auto; padding: 0 2px; border: 0; background: none; } /* Show is a word at the end of its sentence, not a box on a line of its own */
