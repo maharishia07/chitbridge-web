@@ -6083,6 +6083,21 @@ function bkChequeBounceAsk() {
     );
   });
 }
+/** the cheque's next step sent; a clearing that settles a bill entered twice is asked first → false when the person says no */
+async function bkChequeSend(id, to, acknowledge) {
+  try {
+    await api('booksChequeStep', { params: { id: id }, body: acknowledge ? { status: to, acknowledge: acknowledge } : { status: to } });
+    return true;
+  } catch (failure) {
+    var asked = failure && failure.status === 409 && failure.data && failure.data.warnings;
+    if (acknowledge || !asked || !asked.length) throw failure;
+    var yes = await new Promise(function (resolve) {
+      confirmAsk(tx('Seems duplicated'), esc(asked.map(function (one) { return one.words; }).join(' ')), tx('Pay anyway'), function () { resolve(true); }, false, function () { resolve(false); });
+    });
+    return yes ? bkChequeSend(id, to, asked.map(function (one) { return one.code; })) : false;
+  }
+}
+
 /* move a cheque to its next step (deposit, clear, bounce), asking first for a bounce */
 async function bkChequeStep(id, to) {
   var cheque = BK.cheques[id];
@@ -6104,7 +6119,7 @@ async function bkChequeStep(id, to) {
       if (item.tagName === 'BUTTON') item.disabled = true;
     });
     try {
-      await api('booksChequeStep', { params: { id: id }, body: { status: to } });
+      if (!(await bkChequeSend(id, to))) return bkChequeRepaint(id);
       cheque.status = to;
       cheque.next = null;
       node(''); /* the next steps are the engine's to say — the fallback table until the list is read again */
