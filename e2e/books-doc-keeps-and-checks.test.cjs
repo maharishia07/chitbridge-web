@@ -155,6 +155,16 @@ async function filled(world, kind) {
   }
   console.log('ok  a supplier bill seen before asks the one question of both doors');
 
+  /* a refusal is never kept: its cause may be mended elsewhere (the state picked, a month opened again), so the next press asks again and posts */
+  let mended = false;
+  world = page({ preview: async () => (mended ? { balanced: true, refusals: [], flags: [], lines: [] } : { balanced: false, refusals: ['The month is closed.'], needs: '', flags: [], lines: [] }) });
+  await filled(world, 'sale_invoice');
+  await new Promise((done) => setTimeout(done, 450));
+  mended = true;
+  await world.save();
+  assert.strictEqual(world.posted().length, 1, 'Save goes through at the first press after the cause is mended');
+  console.log('ok  a refusal the form kept is asked again at Save');
+
   for (const [name, preview, words] of [
     ['a check that fails', async () => { throw new Error('No connection.'); }, /No connection/],
     ['a check that refuses', async () => ({ balanced: false, refusals: ['That month is locked.'], lines: [] }), /month is locked/]

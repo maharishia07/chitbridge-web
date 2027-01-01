@@ -26,6 +26,7 @@ function page(accounts) {
     ui: { select: (o) => { drawn.push(o); world.picked = o.value; return '<select id="' + o.id + '">'; } },
     document: { getElementById: (id) => (id === 'pay_into' ? box : id === 'pay_account' && box.innerHTML ? { value: world.picked } : null) }
   };
+  world.tx = (words) => words;
   vm.createContext(world);
   vm.runInContext(bankRule + '\n' + source + '\nthis.CBPayInto = CBPayInto;', world);
   return world;
@@ -50,9 +51,21 @@ function page(accounts) {
   assert.ok(world.box.innerHTML, 'a cheque asks which bank account too');
   console.log('ok  one cash account and a card ask nothing; a cheque asks the bank account');
 
+  /* the sheet opens on Cash, How moves to Bank before the accounts arrive: the bank choice is drawn, and a cash account never rides on a bank payment */
+  const TWO = [ledger('1000', 'Cash', 'cash', 'C'), ledger('1001', 'Petty cash', null, 'C'), ledger('1500', 'Everyday account', 'bank', 'B'), ledger('1501', 'Savings account', null, 'B')];
+  world = page(TWO);
+  world.payMode = () => 'bank';
+  await world.CBPayInto.fill('cash');
+  assert.deepStrictEqual(world.drawn[0].options.map((item) => item.value), ['1500', '1501'], 'the choice is the one for How as it is now');
+  world.CBPayInto.show('cash');
+  world.picked = '1001';
+  assert.deepStrictEqual(world.CBPayInto.body({ mode: 'bank' }), { mode: 'bank' }, 'a box drawn for cash sends nothing on a bank payment');
+  assert.deepStrictEqual(world.CBPayInto.body({ mode: 'cash' }), { mode: 'cash', account: '1001' });
+  console.log('ok  the account follows How as it is, and never crosses from cash to bank');
+
   world = page(null);
   await world.CBPayInto.fill('bank');
-  assert.strictEqual(world.box.innerHTML, '');
+  assert.ok(/could not be read/.test(world.box.innerHTML), 'the failed read is said');
   assert.deepStrictEqual(world.CBPayInto.body({ mode: 'bank' }), { mode: 'bank' });
-  console.log('ok  a failed read keeps the usual account');
+  console.log('ok  a failed read is said in one line and keeps the usual account');
 })().catch((failure) => { console.log('FAIL ' + (failure && failure.stack ? failure.stack : failure)); process.exit(1); });
