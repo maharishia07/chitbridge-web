@@ -63,7 +63,7 @@ function regErrLine(state) {
 /** the one main button of a step: pressable whenever the page is not busy, so a press can say what is missing */
 function regGoButton(state, words, busyWords) {
   return '<button data-cbsid="SCR053-B02" class="btn gold" id="r_go" data-testid="reg-submit" ' + (state.busy ? 'disabled' : '') + '>' +
-    (state.busy ? '<span class="spin"></span> ' + esc(tx(busyWords)) : esc(tx(words)) + ' <span class=arw>→</span>') + '</button>';
+    (state.busy ? '<span class="spin"></span> ' + esc(tx(busyWords)) : esc(tx(words))) + '</button>';
 }
 function regLink(id, testid, words, call) {
   return '<a data-cbsid="' + id + '" data-testid="' + testid + '" role="button" tabindex="0" class="reg-link" onclick="' + call + '" onkeydown="if(event.key===\'Enter\'||event.key===\' \')' + call + '">' + esc(words) + '</a>';
@@ -89,7 +89,7 @@ function regSetupStep(state) {
     (state.country ? '' : regCountryField(state) + regFaultLine(state, 'r_country')) +
     govPanel() +
     ui.field({ mount: 'SCR053-U01', kind: 'checkbox', id: 'r_agree', testid: 'reg-agree', label: 'I accept the terms of use.', value: !!state.agreed, onChange: regAgreeChanged, error: (state.faults || {}).r_agree }) +
-    regErrLine(state) + regGoButton(state, 'Finish and enter', 'Finishing…');
+    regErrLine(state) + regGoButton(state, 'Finish', 'Finishing…');
 }
 
 /** step 1's send: the code is asked for; the User ID is only noted until the code is proven */

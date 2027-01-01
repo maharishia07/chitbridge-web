@@ -156,7 +156,7 @@ function regProviderDoor(R) {
     return { top: '', more: '', said: '<p class="cbsi-said" data-testid="reg-sso-said">' + esc(line) + '</p>' };
   }
   const parts = here && here.soonParts ? here.soonParts('register', [], REG_LIVE) : { top: '', more: '' };
-  return { top: parts.top, more: parts.more, said: '' };
+  return { top: parts.top, more: '', said: '' }; /* a provider is shown only when the server says it is on */
 }
 /** the ticket spent for the account this registration just proved (a failure is quiet: the business exists and Settings can connect the provider later) */
 async function regSpendTicket(reply) {

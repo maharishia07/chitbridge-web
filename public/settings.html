@@ -116,6 +116,7 @@ button{font-family:inherit;cursor:pointer}
 <link rel="preload" href="/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/cb-fonts.css">
+<link rel="stylesheet" href="/app/register-look.css">
 </head>
 <body>
 <div id="set" data-testid="set-screen"><div class="loadwrap"><span class="spin"></span> Loading</div></div>
@@ -148,7 +149,7 @@ button{font-family:inherit;cursor:pointer}
 <script src="/app/cap-shop-patch.js"></script><script src="/app/cap-shop.js"></script><script src="/app/cap-shop-autosave.js"></script>        <!-- Your shop: the Profile's Business section + the vault's identity rows (MOVED from cap-admin.js) -->
 <script src="/app/cap-tax-number.js"></script><script src="/app/cap-country-tax.js"></script><script src="/app/cap-country.js"></script>     <!-- Country setup (CS1), mounted here with CBCountry.mount -->
 <script src="/app/register-form.js"></script>
-<script src="/app/register-steps.js"></script>
+<script src="/app/register-steps.js"></script><script src="/app/register-look.js"></script>
 <script src="/app/register-country.js"></script>   <!-- the register form's country step (REQ-COUNTRY-FIRST): the server list, asked first -->   <!-- New shop (SET3 · FX-UX2): the register form app.html #/register paints, mounted here with CBRegistration.mount -->
 <script src="/app/list-ctl-css.js"></script><script src="/app/list-ctl-click.js"></script><script src="/app/list-ctl-wire.js"></script><script src="/app/list-ctl.js"></script>        <!-- CBList: the one list control (every list in the four sections below) -->
 <script src="/app/cap-settings-provider.js"></script><script src="/app/cap-settings-guide.js"></script><script src="/app/cap-settings.js"></script>    <!-- Counters & keys · Connectors · Policy · Plan & usage (T3-SETTINGS), mounted with CBSettings.mount -->

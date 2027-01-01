@@ -362,8 +362,8 @@ function renderRegister() {
   const fields = regKeepTyped(regState);
   const form = regStepHtml(regState);
   /* ⭐ FX-UX2: one frame — settings.html#/new; app.html#/register redirects there */
-  REG_AT.host.innerHTML =
-    '<div class="cs" data-testid="reg-screen"><h2 class="shop-h" data-testid="reg-title">' + esc(tx(REG_TITLES[regState.step] || 'Register your business')) + '</h2><div class="body">' + form + '</div></div>';
+  REG_AT.host.innerHTML = regInDoor(regState,
+    '<div class="cs" data-testid="reg-screen">' + regStepMarks(regState) + '<h2 class="shop-h" data-testid="reg-title">' + esc(tx(REG_TITLES[regState.step] || 'Register your business')) + '</h2><div class="body">' + form + '</div></div>');
   regMarkBoxes(regState, fields);
   regSaveDraft(regState);
   if (window.CBUnsaved) CBUnsaved.form({ key: 'register-form', dirty: regMoved }); const node = document.getElementById('r_go'); /* typed words ask first (Discard · Stay), once per form */

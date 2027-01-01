@@ -52,7 +52,14 @@ const walk = async (w) => {
     await shot('1-faults');
     return seen(enabled && red === (country ? 3 : 4));
   });
-  await w.step('G2', 'no technical line, Google only, a Sign in link, no double triangle', async () => {
+  await w.step('G1b', 'the door: what you get on the left, five step marks, no app bar before there is an account, Google only when it is on', async () => {
+    const brand = await words(id('reg-brand'));
+    const bar = await page.locator('#shell').isVisible(), marks = await page.locator(id('reg-steps') + ' i').count();
+    const google = await page.getByText('Google').count();
+    const picture = await page.evaluate(() => { const img = document.querySelector('[data-testid="reg-brand"] img'); return !!img && img.naturalWidth > 0; });
+    return { ok: /Your shop and your books/.test(brand) && !bar && marks === 5 && google === 0 && picture, saw: 'bar ' + bar + ' · marks ' + marks + ' · google ' + google + ' · picture ' + picture };
+  });
+  await w.step('G2','no technical line, Google only, a Sign in link, no double triangle', async () => {
     const text = await screen(), html = await page.innerHTML(id('reg-screen'));
     return seen(!/\/api\/|Microsoft|▸/.test(text + html.replace(/<script[\s\S]*?<\/script>/g, '')) && await page.locator(id('reg-have-account')).count() === 1);
   });
@@ -74,6 +81,12 @@ const walk = async (w) => {
     const wait = await words(id('reg-resent'));
     await shot('2-code');
     return seen(boxes === 1 && /Type the code/.test(said) && /seconds/.test(wait));
+  });
+  await w.step('G4b', 'after 30 seconds "Send the code again" sends, and says to use the newest code', async () => {
+    await page.waitForTimeout(31000);
+    await page.click(id('reg-resend'));
+    await page.waitForFunction(() => /Use the newest code/.test((document.querySelector('[data-testid="reg-resent"]') || {}).textContent || ''), null, { timeout: 30000 });
+    return seen(true);
   });
   await w.step('G5', 'a reload keeps step 2 and the typed code', async () => {
     await page.fill(id('reg-otp'), '12');
