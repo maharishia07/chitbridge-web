@@ -164,7 +164,7 @@ async function menus(page, width, view) {
     for (const [[who, name], address, label] of others) {
       if (ASKED.length && !ASKED.includes(label)) continue;
       try {
-        const { ctx: context, page: other } = await L.open(browser, base, who, { width, height }, name, address, 'body');
+        const { ctx: context, page: other } = await L.open(browser, base, who, { width, height }, name, address, 'body', 'attached'); /* Home's body has no box of its own: it is waited for, not seen */
         if (THEME) { await other.addInitScript((theme) => { try { localStorage.setItem('cb_theme', theme); } catch (e) { /* no store */ } }, THEME); await other.reload({ waitUntil: 'load' }); }
         await other.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
         await other.waitForTimeout(2500);
