@@ -173,7 +173,7 @@ const walk = async (w) => {
     await w.step('N1', 'no installation country, a browser naming no served country (Europe/Berlin · de-DE) -> nothing preselected; Create without a country is refused in words and no register call is made', async () => {
       const o = await openAt('none', 'Berlin', undefined, null);
       try {
-        const err = await txt(o.page, '[role="alert"]'), registered = o.calls.filter((c) => /\/api\/entities\/register/.test(c)).length;
+        const err = await txt(o.page, '[data-testid="r_country-error"]'), registered /* three steps: the refusal is said under the country field */ = o.calls.filter((c) => /\/api\/entities\/register/.test(c)).length;
         return { ok: /Pick your country first/.test(err) && registered === 0, saw: '"' + err + '" · register calls ' + registered };
       } finally { await o.ctx.close(); }
     });
