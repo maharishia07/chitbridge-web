@@ -1,5 +1,5 @@
 'use strict';
-/* FIN-127 (1131): a Dues bill row never shows the same action twice. "Set terms" is in the action column ONLY; the Due date cell says "No due date".
+/* FIN-127 (1131): a Dues bill row never shows the same action twice. "Set terms" is in the action column ONLY; the Due date cell says "No terms set" (one wording since 1 Jan 2027).
    The link opens the party's terms in a side panel (the one terms editor, framed), Ctrl/middle-click opens a new tab, a save re-ages the rows.
    Run: node tests/fin127-set-terms-once.test.cjs */
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
@@ -13,7 +13,7 @@ const callers = books.split('\n').filter((l) => /bkSetTermsLink\(/.test(l) && !/
 assert.strictEqual(callers.length, 1, 'bkSetTermsLink has one caller (the action column): ' + callers.length);
 assert(/row\.action === 'terms'\) return bkSetTermsLink\(pid\)/.test(callers[0] + '') || /bkNeedAction/.test(books), 'the caller is bkNeedAction');
 ok('"Set terms" is drawn from ONE place: the action column');
-assert(/'No due date'/.test(books) && /no_terms && row\.status !== 'paid' \? '<span data-b="no-due-date"/.test(books), 'due cell is plain words'); ok('the Due date cell says "No due date", plain');
+assert(/'No terms set'/.test(books) && /no_terms && row\.status !== 'paid' \? '<span data-b="no-due-date"/.test(books), 'due cell is plain words'); ok('the Due date cell says "No terms set", plain');
 
 /* 2 · the link: new tab by href, panel by plain press */
 const ctx = { esc: (s) => String(s), tx: (s) => s, encodeURIComponent }; vm.createContext(ctx);
