@@ -253,7 +253,7 @@ function regLockHtml(state) {
     pinBox('r_lockpin', 'reg-lock-pin', 'Lock PIN (6 digits)') + pinBox('r_lockpin2', 'reg-lock-pin2', 'Type it again') +
     (state.err ? '<div class="err" role="alert">' + esc(state.err) + '</div>' : '') +
     '<button data-cbsid="SCR053-B03" class="btn gold" id="r_go" data-testid="reg-lock-set" ' + (state.busy ? 'disabled' : '') + '>' + esc(tx('Set PIN')) + '</button>' +
-    ' <button data-cbsid="SCR053-B04" class="btn quiet" id="r_later" data-testid="reg-lock-skip" type="button">' + esc(tx('Skip')) + '</button>';
+    ' <button data-cbsid="SCR053-B04" class="btn gold" id="r_later" data-testid="reg-lock-skip" type="button">' + esc(tx('Skip')) + '</button>';
 }
 /** Set PIN: the api checks the length, the weak patterns and the repeat; its sentence is shown as it is, and Skip is always there */
 async function regLockGo(state) {
