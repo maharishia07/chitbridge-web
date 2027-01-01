@@ -1119,6 +1119,7 @@ jobs:
             e2e/books-doc.test.cjs \
             e2e/books-doc-every-door.test.cjs \
             e2e/books-doc-keeps-and-checks.test.cjs \
+            e2e/books-pay-into.test.cjs \
             e2e/cat-default-rate.test.cjs \
             e2e/catp-1129.test.cjs \
             e2e/crm-add-name-keeps-letter-s.test.cjs \

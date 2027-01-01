@@ -218,7 +218,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `cap-worklist-raida.js` | — | the RAIDA register on a work line (risks · actions · issues · decisions · assumptions): load, open, close, the rows and the section. Split out of cap- |
 | `cap-worklist.js` | lazy · on demand | MY WORK, across every chit. Lazy (ensureCap('worklist')) |
 
-## Shared (370)
+## Shared (371)
 
 | file | loading | what it is |
 |---|---|---|
@@ -359,6 +359,7 @@ old duplicate `networkScreen()` in app.html was safe to delete.
 | `books-ledgers-list.js` | — | CBLedgersList: the drawn Ledgers page's list at the left and the one dropdown under the ledger's name. Both list the same ledgers from the same state |
 | `books-ledgers-views.js` | — | CBLedgersViews: one ledger's lines in the drawn page's five views: T account, Statement, Columns, Line, Bars |
 | `books-page-top.js` | — | CBPageTop: THE ONE TOP OF A LIST PAGE. One line beside the title, always in the same order, then one line of figures that filter, then the list, which |
+| `books-pay-into.js` | — | WHICH ACCOUNT the money of Pay / Receive goes through (W2-58): asked only when the shop has more than one bank (or cash) account |
 | `books-pl-drawn.js` | — | books-pl-drawn.js — the profit and loss as drawn (29 Dec, ACCEPTED-pl-simple-1229): Compare and Download, three large figures, one list |
 | `books-places.js` | — | A PLACE FOR EACH NEW BOOKS PAGE (26 Dec 2026): one table says which word puts which new page where an old one stands |
 | `books-practice-band.js` | — |  |
@@ -657,4 +658,4 @@ Each page is a module of its own (its inline script and header). The count is th
 
 ---
 
-*568 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*
+*569 app modules, 4 other scripts, 44 pages. Regenerate with `node tools/gen-modules-doc.cjs`.*

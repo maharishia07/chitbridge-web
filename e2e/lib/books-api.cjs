@@ -173,7 +173,7 @@ const payRecorded = (bills, body, name, o) => {
   const list = noBills ? [] : (Array.isArray(body.allocations) && body.allocations.length ? body.allocations
     : payProposal(bills, body.amount_minor).proposal.filter((p) => p.apply_minor > 0).map((p) => ({ against_ref: p.against_ref, amount_minor: p.apply_minor })));
   const no = (ref) => ((bills || []).find((b) => b.against_ref === ref) || {}).bill_no || null;
-  const settled = list.map((a) => ({ against_ref: a.against_ref, bill_no: no(a.against_ref), amount_minor: a.amount_minor })), applied = settled.reduce((t, s) => t + s.amount_minor, 0);
+  const settled = list.map((a) => ({ against_ref: a.against_ref, bill_no: no(a.against_ref), amount_minor: a.amount_minor, open_after_minor: 0 })), applied = settled.reduce((t, s) => t + s.amount_minor, 0);
   const on_account = cheque ? 0 : body.amount_minor - applied, out = body.direction === 'out', HOW = { cash: 'cash', upi: 'by UPI', bank: 'by bank', card: 'by card', cheque: 'by cheque' };
   let words = (out ? 'Paid ' : 'Received ') + rs(body.amount_minor) + ' ' + HOW[body.mode] + (out ? ' to ' : ' from ') + name + '.';
   if (cheque) words += ' Held until it clears — the bills are chosen then.';
