@@ -471,6 +471,7 @@ jobs:
           node tests/journal-draft-line-note-1231.test.cjs
           node tests/bank-flow-gate-1228.test.cjs
           node tests/bank-opening-missing-load-0101.test.cjs
+          node tests/attach-pick-load-0101.test.cjs
           node e2e/polish-r-locale.test.cjs
           node e2e/read-failed.cjs
           node e2e/seat-rule.cjs
