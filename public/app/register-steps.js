@@ -76,7 +76,7 @@ function regCodeStep(state) {
   var said = tx('If {e} can receive mail, a code is on its way.').replace('{e}', state.email);
   return '<p class="reg-said" role="status" data-testid="reg-code-said">' + esc(said) + '</p>' +
     ui.field({ mount: 'SCR053-U04', kind: 'text', id: 'r_otp', testid: 'reg-otp', value: state.code || '', label: '6-digit code', autocomplete: 'one-time-code', inputmode: 'text', maxlength: 320, error: (state.faults || {}).r_otp }) +
-    '<p class="reg-note">' + esc(tx('The code works 10 minutes. Too many tries? Wait 10 minutes.')) + '</p>' +
+    '<p class="reg-note">' + esc(tx('The code works 10 minutes. After too many tries, wait 10 minutes.')) + '</p>' +
     regErrLine(state) + regGoButton(state, 'Verify', 'Verifying…') +
     regCodeLinks() +
     (state.resent ? '<p class="reg-note" role="status" data-testid="reg-resent">' + esc(state.resent) + '</p>' : '');
